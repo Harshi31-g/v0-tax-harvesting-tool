@@ -12,6 +12,9 @@ interface HoldingsTableProps {
 
 const ITEMS_PER_PAGE = 5;
 
+type SortColumn = 'short-term' | 'long-term' | null;
+type SortDirection = 'asc' | 'desc';
+
 export function HoldingsTable({
   holdings,
   selectedHoldings,
@@ -19,11 +22,49 @@ export function HoldingsTable({
   onSelectAll,
 }: HoldingsTableProps) {
   const [showAll, setShowAll] = useState(false);
+  const [sortColumn, setSortColumn] = useState<SortColumn>(null);
+  const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
+
+  const sortedHoldings = useMemo(() => {
+    let sorted = [...holdings];
+    
+    if (sortColumn === 'short-term') {
+      sorted.sort((a, b) => {
+        const aVal = a.stcg.gain;
+        const bVal = b.stcg.gain;
+        return sortDirection === 'asc' ? aVal - bVal : bVal - aVal;
+      });
+    } else if (sortColumn === 'long-term') {
+      sorted.sort((a, b) => {
+        const aVal = a.ltcg.gain;
+        const bVal = b.ltcg.gain;
+        return sortDirection === 'asc' ? aVal - bVal : bVal - aVal;
+      });
+    }
+    
+    return sorted;
+  }, [holdings, sortColumn, sortDirection]);
 
   const displayedHoldings = useMemo(
-    () => (showAll ? holdings : holdings.slice(0, ITEMS_PER_PAGE)),
-    [holdings, showAll]
+    () => (showAll ? sortedHoldings : sortedHoldings.slice(0, ITEMS_PER_PAGE)),
+    [sortedHoldings, showAll]
   );
+
+  const handleSort = (column: SortColumn) => {
+    if (sortColumn === column) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortColumn(column);
+      setSortDirection('desc');
+    }
+  };
+
+  const getSortIcon = (column: SortColumn) => {
+    if (sortColumn !== column) {
+      return '↕️';
+    }
+    return sortDirection === 'asc' ? '↑' : '↓';
+  };
 
   const allDisplayedSelected = useMemo(
     () =>
@@ -67,12 +108,12 @@ export function HoldingsTable({
 
   return (
     <div className="mt-8">
-      <h3 className="text-lg font-semibold text-white mb-4">Holdings</h3>
+      <h3 className="text-lg font-semibold text-white dark:text-gray-900 mb-4">Holdings</h3>
 
       <div className="overflow-x-auto">
-        <table className="w-full text-sm text-gray-300">
+        <table className="w-full text-sm text-gray-300 dark:text-gray-700">
           <thead>
-            <tr className="border-b border-slate-700">
+            <tr className="border-b border-slate-700 dark:border-gray-300">
               <th className="text-left py-3 px-4">
                 <input
                   type="checkbox"
@@ -87,8 +128,26 @@ export function HoldingsTable({
               <th className="text-left py-3 px-4 font-semibold">
                 Current Market Value
               </th>
-              <th className="text-left py-3 px-4 font-semibold">Short-term</th>
-              <th className="text-left py-3 px-4 font-semibold">Long-Term</th>
+              <th className="text-left py-3 px-4 font-semibold">
+                <button
+                  onClick={() => handleSort('short-term')}
+                  className="flex items-center gap-1 hover:text-blue-400 dark:hover:text-blue-600 transition"
+                  title="Sort by Short-term gains"
+                >
+                  Short-term
+                  <span className="text-xs">{getSortIcon('short-term')}</span>
+                </button>
+              </th>
+              <th className="text-left py-3 px-4 font-semibold">
+                <button
+                  onClick={() => handleSort('long-term')}
+                  className="flex items-center gap-1 hover:text-blue-400 dark:hover:text-blue-600 transition"
+                  title="Sort by Long-term gains"
+                >
+                  Long-Term
+                  <span className="text-xs">{getSortIcon('long-term')}</span>
+                </button>
+              </th>
               <th className="text-left py-3 px-4 font-semibold">Amount to Sell</th>
             </tr>
           </thead>
@@ -101,7 +160,7 @@ export function HoldingsTable({
               return (
                 <tr
                   key={key}
-                  className="border-b border-slate-700 hover:bg-slate-800/50 transition"
+                  className="border-b border-slate-700 dark:border-gray-300 hover:bg-slate-800/50 dark:hover:bg-gray-100 transition"
                 >
                   <td className="py-4 px-4">
                     <input
@@ -115,16 +174,16 @@ export function HoldingsTable({
                     <div className="flex items-center gap-2">
                       <span className="text-lg">{holding.logo}</span>
                       <div>
-                        <p className="font-semibold text-white">{holding.coinName}</p>
-                        <p className="text-xs text-gray-500">{holding.coin}</p>
+                        <p className="font-semibold text-white dark:text-gray-900">{holding.coinName}</p>
+                        <p className="text-xs text-gray-500 dark:text-gray-600">{holding.coin}</p>
                       </div>
                     </div>
                   </td>
                   <td className="py-4 px-4">
-                    <p className="font-semibold text-white">
+                    <p className="font-semibold text-white dark:text-gray-900">
                       {holding.totalHoldings.toFixed(4)} {holding.coin}
                     </p>
-                    <p className="text-xs text-gray-500">
+                    <p className="text-xs text-gray-500 dark:text-gray-600">
                       ₹ {holding.averageBuyPrice.toLocaleString()}
                     </p>
                   </td>
@@ -170,7 +229,7 @@ export function HoldingsTable({
       {holdings.length > ITEMS_PER_PAGE && (
         <button
           onClick={() => setShowAll(!showAll)}
-          className="text-blue-400 hover:text-blue-300 text-sm mt-4 font-semibold transition"
+          className="text-blue-400 dark:text-blue-600 hover:text-blue-300 dark:hover:text-blue-700 text-sm mt-4 font-semibold transition"
         >
           {showAll ? 'View less' : 'View all'}
         </button>
