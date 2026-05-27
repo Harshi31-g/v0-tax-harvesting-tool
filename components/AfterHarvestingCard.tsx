@@ -101,9 +101,7 @@ export function AfterHarvestingCard({
         <div className="bg-blue-500 dark:bg-blue-200 rounded-lg p-3 flex items-center gap-2">
           <span className="text-lg">🔥</span>
           <span className="text-sm font-semibold text-white dark:text-blue-900">
-            You are going to save upto $ {(savings / 100).toLocaleString('en-US', {
-              maximumFractionDigits: 0,
-            })}
+            You are going to save upto ₹ {savings.toLocaleString('en-IN')}
           </span>
         </div>
       )}
